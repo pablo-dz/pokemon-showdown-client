@@ -1061,7 +1061,11 @@ renderUltimateMechanics: function (format) {
 			if ($challenge.length && !$challenge.find('button[name=dismissChallenge]').length) {
 				return;
 			}
-
+			// Pokemon Ultimate: default challenge format.
+			if (!format && window.BattleFormats &&
+				window.BattleFormats['gen9ultimatefreesingles']) {
+				format = 'gen9ultimatefreesingles';
+}
 			if (format) {
 				var formatParts = format.split('@@@', 2);
 				formatParts[0] = toID(formatParts[0]);
