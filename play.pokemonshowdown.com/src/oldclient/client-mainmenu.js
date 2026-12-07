@@ -306,6 +306,77 @@
 				$pmWindow.find('h3').addClass('pm-notifying');
 			}
 		},
+		// Pokemon Ultimate: display received battle mechanics.
+renderUltimateMechanics: function (format) {
+    var parts = String(format || '').split('@@@');
+    var formatId = toID(parts[0]);
+
+    if (
+        formatId !== 'gen9ultimatefreesingles' &&
+        formatId !== 'gen9ultimatefreedoubles'
+    ) {
+        return '';
+    }
+
+    var rules = (parts[1] || '').split(',').map(function (rule) {
+        return rule.trim().toLowerCase();
+    });
+
+    var mechanics = [
+        [
+            'Mega Evolution',
+            !rules.includes('ultimate no mega')
+        ],
+        [
+            'Primal Reversion',
+            !rules.includes('ultimate no primal')
+        ],
+        [
+            'Z-Moves',
+            !rules.includes('ultimate no z-moves') &&
+            !rules.includes('z-move clause')
+        ],
+        [
+            'Dynamax &amp; Gigantamax',
+            !rules.includes('!ultimate dynamax mod') &&
+            !rules.includes('dynamax clause')
+        ],
+        [
+            'Terastallization',
+            !rules.includes('terastal clause')
+        ],
+        [
+            'Ultra Burst',
+            !rules.includes('ultimate no ultra burst') &&
+            !rules.includes('z-move clause')
+        ]
+    ];
+
+    var buf = '<fieldset class="ultimate-mechanics-summary" ' +
+        'style="margin:10px 0;padding:8px 12px;' +
+        'border:1px solid #999;border-radius:6px;">';
+
+    buf += '<legend><strong>Battle Mechanics</strong></legend>';
+
+    for (var mechanic of mechanics) {
+        var enabled = mechanic[1];
+        var color = enabled ? '#279447' : '#d64545';
+        var icon = enabled ? 'fa-check-circle' : 'fa-times-circle';
+        var status = enabled ? 'Enabled' : 'Disabled';
+
+        buf += '<p style="margin:6px 0;">';
+        buf += '<i class="fa ' + icon + '" style="color:' + color + '"></i> ';
+        buf += mechanic[0];
+        buf += '<span style="float:right;color:' + color + ';">';
+        buf += status + '</span></p>';
+    }
+
+    buf += '<hr />';
+    buf += '<small>These settings apply to both players.</small>';
+    buf += '</fieldset>';
+
+    return buf;
+},
 		updateChallenge: function ($pmWindow, challenge, name, oName) {
 			var splitChallenge = challenge.split('|');
 
@@ -358,6 +429,7 @@
 				buf += '<p><label class="label">Team:</label>' + this.renderTeams(teamFormat) + '</p>';
 				buf += '<p><label class="checkbox"><input type="checkbox" name="private" ' + (Storage.prefs('disallowspectators') ? 'checked' : '') + ' /> <abbr title="You can still invite spectators by giving them the URL or using the /invite command">Don\'t allow spectators</abbr></label></p>';
 			}
+			buf += this.renderUltimateMechanics(formatName);
 			buf += '<p class="buttonbar"><button name="acceptChallenge" class="button"><strong>' + BattleLog.escapeHTML(acceptButtonLabel) + '</strong></button> <button type="button" name="rejectChallenge" class="button">' + BattleLog.escapeHTML(rejectButtonLabel) + '</button></p></form>';
 			$challenge.html(buf);
 		},
@@ -901,6 +973,7 @@
 						buf += '<p><label class="label">Format:</label>' + self.renderFormats(format, true) + '</p>';
 						buf += '<p><label class="label">Team:</label>' + self.renderTeams(format) + '</p>';
 						buf += '<p><label class="checkbox"><input type="checkbox" name="private" ' + (Storage.prefs('disallowspectators') ? 'checked' : '') + ' /> <abbr title="You can still invite spectators by giving them the URL or using the /invite command">Don\'t allow spectators</abbr></label></p>';
+						buf += self.renderUltimateMechanics(format);
 						buf += '<p class="buttonbar"><button name="acceptChallenge" class="button"><strong>Accept</strong></button> <button type="button" name="rejectChallenge" class="button">Reject</button></p></form>';
 						$challenge.html(buf);
 						if (format.substr(0, 4) === 'gen5') atLeastOneGen5 = true;
@@ -1030,21 +1103,25 @@
 }
 			// Pokemon Ultimate: battle mechanics settings.
 			buf += '<fieldset class="ultimate-mechanics">';
-			buf += '<legend><strong>Battle Mechanics</strong></legend>';
+buf += '<legend><strong>Battle Mechanics</strong></legend>';
 
-			buf += '<p><label class="checkbox">';
-			buf += '<input type="checkbox" name="ultimatezmove" checked />';
-			buf += ' Z-Moves</label></p>';
+var mechanics = [
+    ['ultimatemega', 'Mega Evolution'],
+    ['ultimateprimal', 'Primal Reversion'],
+    ['ultimatezmove', 'Z-Moves'],
+    ['ultimatedynamax', 'Dynamax &amp; Gigantamax'],
+    ['ultimatetera', 'Terastallization'],
+    ['ultimateultraburst', 'Ultra Burst']
+];
 
-			buf += '<p><label class="checkbox">';
-			buf += '<input type="checkbox" name="ultimatedynamax" checked />';
-			buf += ' Dynamax &amp; Gigantamax</label></p>';
+for (var mechanic of mechanics) {
+    buf += '<p><label class="checkbox">';
+    buf += '<input type="checkbox" name="' + mechanic[0] + '" checked />';
+    buf += ' ' + mechanic[1] + '</label></p>';
+}
 
-			buf += '<p><label class="checkbox">';
-			buf += '<input type="checkbox" name="ultimatetera" checked />';
-			buf += ' Terastallization</label></p>';
-
-			buf += '</fieldset>';
+buf += '</fieldset>';
+			
 			buf += '<p class="buttonbar"><button name="makeChallenge" class="button"><strong>Challenge</strong></button> <button type="button" name="dismissChallenge" class="button">Cancel</button></p></form>';
 			$challenge.html(buf);
 		},
@@ -1089,30 +1166,41 @@
 			var teamIndex = $pmWindow.find('button[name=team]').val();
 			var privacy = this.adjustPrivacy($pmWindow.find('input[name=private]').is(':checked'));
 			// Pokemon Ultimate: convert settings into custom rules.
-			if (
-				format === 'gen9ultimatefreesingles' ||
-				format === 'gen9ultimatefreedoubles'
-			) {
-				var ultimateRules = [];
+if (
+    format === 'gen9ultimatefreesingles' ||
+    format === 'gen9ultimatefreedoubles'
+) {
+    var ultimateRules = [];
 
-				if (!$pmWindow.find('input[name=ultimatezmove]').is(':checked')) {
-					ultimateRules.push('Z-Move Clause');
-					ultimateRules.push('CFZ Clause');
-				}
+    if (!$pmWindow.find('input[name=ultimatemega]').is(':checked')) {
+        ultimateRules.push('Ultimate No Mega');
+    }
 
-				if (!$pmWindow.find('input[name=ultimatedynamax]').is(':checked')) {
-					ultimateRules.push('!Ultimate Dynamax Mod');
-					ultimateRules.push('Dynamax Clause');
-				}
+    if (!$pmWindow.find('input[name=ultimateprimal]').is(':checked')) {
+        ultimateRules.push('Ultimate No Primal');
+    }
 
-				if (!$pmWindow.find('input[name=ultimatetera]').is(':checked')) {
-					ultimateRules.push('Terastal Clause');
-				}
+    if (!$pmWindow.find('input[name=ultimatezmove]').is(':checked')) {
+        ultimateRules.push('Ultimate No Z-Moves');
+    }
 
-				if (ultimateRules.length) {
-					format += '@@@' + ultimateRules.join(', ');
-				}
-			}
+    if (!$pmWindow.find('input[name=ultimatedynamax]').is(':checked')) {
+        ultimateRules.push('!Ultimate Dynamax Mod');
+        ultimateRules.push('Dynamax Clause');
+    }
+
+    if (!$pmWindow.find('input[name=ultimatetera]').is(':checked')) {
+        ultimateRules.push('Terastal Clause');
+    }
+
+    if (!$pmWindow.find('input[name=ultimateultraburst]').is(':checked')) {
+        ultimateRules.push('Ultimate No Ultra Burst');
+    }
+
+    if (ultimateRules.length) {
+        format += '@@@' + ultimateRules.join(', ');
+    }
+}
 			var bestOf = $pmWindow.find('input[name=bestof]').is(':checked');
 			var bestOfValue = $pmWindow.find('input[name=bestofvalue]').val();
 			if (bestOf && bestOfValue) {
