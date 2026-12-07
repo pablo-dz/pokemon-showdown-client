@@ -789,6 +789,15 @@ abstract class BattleTypedSearch<T extends SearchType> {
 			this.formatType = 'letsgo';
 			this.dex = Dex.mod('gen7letsgo' as ID);
 		}
+		// Pokemon Ultimate: use National Dex search tables.
+if (
+    format === 'ultimatefreesingles' ||
+    format === 'ultimatemegaonly'
+) {
+    format = 'nationaldexag' as ID;
+} else if (format === 'ultimatefreedoubles') {
+    format = 'nationaldexdoublesubers' as ID;
+}
 		if (format.includes('nationaldex') || format.startsWith('nd') || format.includes('natdex')) {
 			format = (format.startsWith('nd') ? format.slice(2) :
 				format.includes('natdex') ? format.slice(6) : format.slice(11)) as ID;
