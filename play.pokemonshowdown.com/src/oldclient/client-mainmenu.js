@@ -1010,6 +1010,41 @@
 			var itemClauseDefault = format && BattleFormats[format] ? BattleFormats[format].itemClauseDefault : false;
 			buf += '<p' + (!itemClauseDefault ? ' class="hidden">' : '>');
 			buf += '<label class="checkbox"><input type="checkbox" name="itemclause" /> <abbr title="Start a battle with Item Clause">Item Clause</abbr></label></p>';
+			if (!document.getElementById('ultimate-mechanics-style')) {
+    $('head').append(
+        '<style id="ultimate-mechanics-style">' +
+        'fieldset.ultimate-mechanics {' +
+            'display: none !important;' +
+            'margin: 10px 0;' +
+            'padding: 8px 12px;' +
+            'border: 1px solid #999;' +
+            'border-radius: 6px;' +
+        '}' +
+        '.battleform:has(button[name="format"][value="gen9ultimatefreesingles"]) fieldset.ultimate-mechanics,' +
+        '.battleform:has(button[name="format"][value="gen9ultimatefreedoubles"]) fieldset.ultimate-mechanics {' +
+            'display: block !important;' +
+        '}' +
+        '.ultimate-mechanics p { margin: 5px 0; }' +
+        '</style>'
+    );
+}
+			// Pokemon Ultimate: battle mechanics settings.
+			buf += '<fieldset class="ultimate-mechanics">';
+			buf += '<legend><strong>Battle Mechanics</strong></legend>';
+
+			buf += '<p><label class="checkbox">';
+			buf += '<input type="checkbox" name="ultimatezmove" checked />';
+			buf += ' Z-Moves</label></p>';
+
+			buf += '<p><label class="checkbox">';
+			buf += '<input type="checkbox" name="ultimatedynamax" checked />';
+			buf += ' Dynamax &amp; Gigantamax</label></p>';
+
+			buf += '<p><label class="checkbox">';
+			buf += '<input type="checkbox" name="ultimatetera" checked />';
+			buf += ' Terastallization</label></p>';
+
+			buf += '</fieldset>';
 			buf += '<p class="buttonbar"><button name="makeChallenge" class="button"><strong>Challenge</strong></button> <button type="button" name="dismissChallenge" class="button">Cancel</button></p></form>';
 			$challenge.html(buf);
 		},
@@ -1053,7 +1088,31 @@
 			var format = $pmWindow.find('button[name=format]').val();
 			var teamIndex = $pmWindow.find('button[name=team]').val();
 			var privacy = this.adjustPrivacy($pmWindow.find('input[name=private]').is(':checked'));
+			// Pokemon Ultimate: convert settings into custom rules.
+			if (
+				format === 'gen9ultimatefreesingles' ||
+				format === 'gen9ultimatefreedoubles'
+			) {
+				var ultimateRules = [];
 
+				if (!$pmWindow.find('input[name=ultimatezmove]').is(':checked')) {
+					ultimateRules.push('Z-Move Clause');
+					ultimateRules.push('CFZ Clause');
+				}
+
+				if (!$pmWindow.find('input[name=ultimatedynamax]').is(':checked')) {
+					ultimateRules.push('!Ultimate Dynamax Mod');
+					ultimateRules.push('Dynamax Clause');
+				}
+
+				if (!$pmWindow.find('input[name=ultimatetera]').is(':checked')) {
+					ultimateRules.push('Terastal Clause');
+				}
+
+				if (ultimateRules.length) {
+					format += '@@@' + ultimateRules.join(', ');
+				}
+			}
 			var bestOf = $pmWindow.find('input[name=bestof]').is(':checked');
 			var bestOfValue = $pmWindow.find('input[name=bestofvalue]').val();
 			if (bestOf && bestOfValue) {
